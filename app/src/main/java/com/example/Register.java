@@ -61,81 +61,77 @@ public class Register extends AppCompatActivity {
         buttonReg.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                progressBar.setVisibility(View.VISIBLE);
-                String email;
-                String password;
-                email= editTextEmail.getText().toString().trim();
-                password= editTextPassword.getText().toString();
-                String textfullname= editTextFullName.getText().toString();
-                String textaddress= editTextAddress.getText().toString();
-                String textmobile= editTextMobileNumber.getText().toString();
-                if(TextUtils.isEmpty(textfullname)){
-                    Toast.makeText(Register.this, "Please enter your name", Toast.LENGTH_LONG).show();
-                    editTextFullName.setError("full name is missing");
-                    editTextFullName.requestFocus();}
-                else if(TextUtils.isEmpty(textaddress)){
-                    Toast.makeText(Register.this, "Please enter your address", Toast.LENGTH_LONG).show();
-                    editTextAddress.setError("full address is missing");
-                    editTextAddress.requestFocus();
-                }
+                String email = String.valueOf(editTextEmail.getText()).trim();
+                String password = String.valueOf(editTextPassword.getText());
+                String textfullname = editTextFullName.getText().toString().trim();
+                String textaddress = editTextAddress.getText().toString().trim();
+                String textmobile = editTextMobileNumber.getText().toString().trim();
 
-                else if(TextUtils.isEmpty(textmobile)){
+                if (TextUtils.isEmpty(textfullname)) {
+                    Toast.makeText(Register.this, "Please enter your name", Toast.LENGTH_LONG).show();
+                    editTextFullName.setError("Full name is missing");
+                    editTextFullName.requestFocus();
+                    return;
+                }
+                if (TextUtils.isEmpty(textaddress)) {
+                    Toast.makeText(Register.this, "Please enter your address", Toast.LENGTH_LONG).show();
+                    editTextAddress.setError("Address is missing");
+                    editTextAddress.requestFocus();
+                    return;
+                }
+                if (TextUtils.isEmpty(textmobile)) {
                     Toast.makeText(Register.this, "Please enter your Mobile number", Toast.LENGTH_LONG).show();
-                    editTextMobileNumber.setError("full mobile number is missing");
+                    editTextMobileNumber.setError("Mobile number is missing");
                     editTextMobileNumber.requestFocus();
+                    return;
                 }
                 if (TextUtils.isEmpty(email)) {
-                    editTextMobileNumber.setError("empty email address");
-                    editTextMobileNumber.requestFocus();
+                    editTextEmail.setError("Email address is required");
+                    editTextEmail.requestFocus();
+                    return;
                 }
-                if (TextUtils.isEmpty(password)) {
-                    editTextMobileNumber.setError("password can't be empty");
-                    editTextMobileNumber.requestFocus();
-                }
-                else{
-                    progressBar.setVisibility(View.VISIBLE);
-                    mAuth.createUserWithEmailAndPassword(email, password)
-                            .addOnCompleteListener(new OnCompleteListener<AuthResult>() {
-                                                       @Override
-                                                       public void onComplete(@NonNull Task<AuthResult> task) {
-                                                           progressBar.setVisibility(View.GONE);
-
-                                                               if(task.isSuccessful()){
-                                                                   FirebaseUser user=mAuth.getCurrentUser();
-                                                                   ReadWriteUserDetails writeUserDetails= new ReadWriteUserDetails(textfullname, textaddress, textmobile);
-                                                                   String useremail= user.getEmail();
-                                                                   DatabaseReference referenceProfile= FirebaseDatabase.getInstance().getReference("Registered Users");
-                                                                   referenceProfile.child(user.getUid()).setValue(writeUserDetails).addOnCompleteListener(new OnCompleteListener<Void>() {
-                                                                       @Override
-                                                                       public void onComplete(@NonNull Task<Void> task) {
-                                                                           if(task.isSuccessful()){
-                                                                               user.sendEmailVerification();
-                                                                               Toast.makeText(Register.this, "Registered saved successful", Toast.LENGTH_LONG).show();
-                                                                               Intent intent= new Intent(Register.this, profilepicker.class);
-                                                                               startActivity(intent);
-                                                                               finish();
-
-                                                                           }else {
-                                                                               Toast.makeText(Register.this, "Registration unsuccessful", Toast.LENGTH_LONG).show();
-
-
-                                                                           }
-
-
-                                                                       }
-                                                                   });
-                                                               }
-
-
-
-
-
-
-                                                       }
-                                                   }
-                            );
+                if (TextUtils.isEmpty(password) || password.length() < 6) {
+                    editTextPassword.setError("Password must be at least 6 characters");
+                    editTextPassword.requestFocus();
+                    return;
                 }
 
+                progressBar.setVisibility(View.VISIBLE);
+                mAuth.createUserWithEmailAndPassword(email, password)
+                        .addOnCompleteListener(new OnCompleteListener<AuthResult>() {
+                            @Override
+                            public void onComplete(@NonNull Task<AuthResult> task) {
+                                if (task.isSuccessful()) {
+                                    FirebaseUser user = mAuth.getCurrentUser();
+                                    if (user == null) {
+                                        progressBar.setVisibility(View.GONE);
+                                        Toast.makeText(Register.this, "Registration failed: user not found", Toast.LENGTH_LONG).show();
+                                        return;
+                                    }
+                                    ReadWriteUserDetails writeUserDetails = new ReadWriteUserDetails(textfullname, textaddress, textmobile);
+                                    DatabaseReference referenceProfile = FirebaseDatabase.getInstance().getReference("Registered Users");
+                                    referenceProfile.child(user.getUid()).setValue(writeUserDetails).addOnCompleteListener(new OnCompleteListener<Void>() {
+                                        @Override
+                                        public void onComplete(@NonNull Task<Void> profileTask) {
+                                            progressBar.setVisibility(View.GONE);
+                                            if (profileTask.isSuccessful()) {
+                                                user.sendEmailVerification();
+                                                Toast.makeText(Register.this, "Registration successful. Please verify your email.", Toast.LENGTH_LONG).show();
+                                                Intent intent = new Intent(Register.this, profilepicker.class);
+                                                startActivity(intent);
+                                                finish();
+                                            } else {
+                                                Toast.makeText(Register.this, "Registration unsuccessful", Toast.LENGTH_LONG).show();
+                                            }
+                                        }
+                                    });
+                                } else {
+                                    progressBar.setVisibility(View.GONE);
+                                    String errorMsg = task.getException() != null ? task.getException().getMessage() : "Registration failed";
+                                    Toast.makeText(Register.this, errorMsg, Toast.LENGTH_LONG).show();
+                                }
+                            }
+                        });
             }
         });
     }
