@@ -16,12 +16,18 @@ import java.util.List;
 
 public class CartAdapter extends RecyclerView.Adapter<CartAdapter.CartViewHolder> {
 
+    public interface OnCartChangedListener {
+        void onCartChanged();
+    }
+
     private Context context;
     private List<FoodItem> cartItems;
+    private OnCartChangedListener cartChangedListener;
 
-    public CartAdapter(Context context, List<FoodItem> cartItems) {
+    public CartAdapter(Context context, List<FoodItem> cartItems, OnCartChangedListener cartChangedListener) {
         this.context = context;
         this.cartItems = cartItems;
+        this.cartChangedListener = cartChangedListener;
     }
 
 
@@ -37,25 +43,35 @@ public class CartAdapter extends RecyclerView.Adapter<CartAdapter.CartViewHolder
         FoodItem item = cartItems.get(position);
         holder.itemName.setText(item.getName());
         holder.itemQuantity.setText(String.valueOf(item.getQuantity()));
-        holder.total.setText(String.valueOf(item.getQuantity()*item.getPrice()));
+        holder.total.setText("Rs " + (item.getQuantity() * item.getPrice()));
         holder.btnIncrease.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 int currentQuantity = item.getQuantity();
                 item.setQuantity(currentQuantity + 1);
-
                 notifyDataSetChanged();
+                if (cartChangedListener != null) {
+                    cartChangedListener.onCartChanged();
+                }
             }
         });
 
         holder.btnDecrease.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                int adapterPosition = holder.getAdapterPosition();
+                if (adapterPosition == RecyclerView.NO_POSITION) {
+                    return;
+                }
                 int currentQuantity = item.getQuantity();
-                if (currentQuantity > 0) {
+                if (currentQuantity > 1) {
                     item.setQuantity(currentQuantity - 1);
-
-                    notifyDataSetChanged();
+                } else {
+                    cartItems.remove(adapterPosition);
+                }
+                notifyDataSetChanged();
+                if (cartChangedListener != null) {
+                    cartChangedListener.onCartChanged();
                 }
             }
         });
