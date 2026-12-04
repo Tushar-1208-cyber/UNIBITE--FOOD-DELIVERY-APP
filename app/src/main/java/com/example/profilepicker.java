@@ -44,11 +44,12 @@ public class profilepicker extends AppCompatActivity {
         authprofile= FirebaseAuth.getInstance();
         firebaseUser= authprofile.getCurrentUser();
         storageReference= FirebaseStorage.getInstance().getReference("Displace pictures");
-        if(firebaseUser != null){
-            Uri uri= firebaseUser.getPhotoUrl();
-            Picasso.get().load(uri).into(imageUploadpic);
-        }
-        else{
+        if (firebaseUser != null) {
+            Uri uri = firebaseUser.getPhotoUrl();
+            if (uri != null) {
+                Picasso.get().load(uri).into(imageUploadpic);
+            }
+        } else {
             Toast.makeText(profilepicker.this, "Upload the Profile Picture", Toast.LENGTH_LONG).show();
         }
         buttonUpload.setOnClickListener(new View.OnClickListener() {
@@ -67,33 +68,42 @@ public class profilepicker extends AppCompatActivity {
     }
 
     private void Uploadpic() {
-        if(uriImage!=null){
-            StorageReference filereference= storageReference.child(authprofile.getCurrentUser().getUid()+ "." + getFileExtention(uriImage));
-            filereference.putFile(uriImage).addOnSuccessListener(new OnSuccessListener<UploadTask.TaskSnapshot>() {
-                @Override
-                public void onSuccess(UploadTask.TaskSnapshot taskSnapshot) {
-                    filereference.getDownloadUrl().addOnSuccessListener(new OnSuccessListener<Uri>() {
-                        @Override
-                        public void onSuccess(Uri uri) {
-                            if(firebaseUser!=null){
-                            firebaseUser= authprofile.getCurrentUser();
-
-                            UserProfileChangeRequest profileupdate= new UserProfileChangeRequest.Builder().setPhotoUri(uri).build();
-                            firebaseUser.updateProfile(profileupdate);
-                                Intent intent= new Intent(profilepicker.this, main.class);
-                                startActivity(intent);
-                                finish();
-                            }
-                            else{
-                                Toast.makeText(profilepicker.this, "Please register first", Toast.LENGTH_LONG).show();
-
-                            }
-                        }
-                    });
-
-                }
-            });
+        firebaseUser = authprofile.getCurrentUser();
+        if (firebaseUser == null) {
+            Toast.makeText(profilepicker.this, "Please register first", Toast.LENGTH_LONG).show();
+            return;
         }
+        if (uriImage == null) {
+            Toast.makeText(profilepicker.this, "Please choose an image first", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String ext = getFileExtention(uriImage);
+        if (ext == null || ext.isEmpty()) {
+            ext = "jpg";
+        }
+        StorageReference filereference = storageReference.child(firebaseUser.getUid() + "." + ext);
+        filereference.putFile(uriImage)
+                .addOnSuccessListener(new OnSuccessListener<UploadTask.TaskSnapshot>() {
+                    @Override
+                    public void onSuccess(UploadTask.TaskSnapshot taskSnapshot) {
+                        filereference.getDownloadUrl().addOnSuccessListener(new OnSuccessListener<Uri>() {
+                            @Override
+                            public void onSuccess(Uri uri) {
+                                UserProfileChangeRequest profileupdate = new UserProfileChangeRequest.Builder()
+                                        .setPhotoUri(uri)
+                                        .build();
+                                firebaseUser.updateProfile(profileupdate).addOnCompleteListener(task -> {
+                                    Intent intent = new Intent(profilepicker.this, main.class);
+                                    startActivity(intent);
+                                    finish();
+                                });
+                            }
+                        }).addOnFailureListener(e ->
+                                Toast.makeText(profilepicker.this, "Failed to get image URL: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+                    }
+                })
+                .addOnFailureListener(e ->
+                        Toast.makeText(profilepicker.this, "Upload failed: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }
 
     private String getFileExtention(Uri uriImage) {
