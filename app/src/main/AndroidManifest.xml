@@ -35,6 +35,12 @@
             android:name="com.example.Register"
             android:exported="false"></activity>
         <activity
+            android:name="com.example.MainActivity2"
+            android:exported="false" />
+        <activity
+            android:name="com.example.pages"
+            android:exported="false" />
+        <activity
             android:name="com.example.OpeningPage"
             android:exported="true">
             <intent-filter>
@@ -45,22 +51,10 @@
         </activity>
         <activity
             android:name="com.example.Login"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:exported="false" />
         <activity
             android:name="com.example.main"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:exported="false" />
     </application>
 
 </manifest>
