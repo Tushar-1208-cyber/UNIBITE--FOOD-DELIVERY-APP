@@ -19,8 +19,6 @@ import java.util.ArrayList;
 public class recyclerview_adapter extends RecyclerView.Adapter<recyclerview_adapter.ViewHolder> {
     private ArrayList<com.example.recyclerview_list> recyclerview_list;
     private Context context;
-    private ViewHolder holder;
-    private int position;
 
     public recyclerview_adapter(ArrayList<com.example.recyclerview_list> recyclerview_list, Context context) {
         this.recyclerview_list = recyclerview_list;
@@ -36,19 +34,22 @@ public class recyclerview_adapter extends RecyclerView.Adapter<recyclerview_adap
 
     @Override
     public void onBindViewHolder(@NonNull recyclerview_adapter.ViewHolder holder, int position) {
-        this.holder = holder;
-        this.position = position;
-        holder.imageView.setImageResource(recyclerview_list.get(position).getImage());
-        holder.textView2.setText(recyclerview_list.get(position).getitemName());
-        holder.textView3.setText(recyclerview_list.get(position).getPrice());
-        holder.textView4.setText(recyclerview_list.get(position).getFat());
-        holder.textView5.setText(recyclerview_list.get(position).getSaturated_fat());
-        holder.textView6.setText(recyclerview_list.get(position).getCalories());
+        com.example.recyclerview_list currentItem = recyclerview_list.get(position);
+        holder.imageView.setImageResource(currentItem.getImage());
+        holder.textView2.setText(currentItem.getitemName());
+        holder.textView3.setText(currentItem.getPrice());
+        holder.textView4.setText(currentItem.getFat());
+        holder.textView5.setText(currentItem.getSaturated_fat());
+        holder.textView6.setText(currentItem.getCalories());
 
         holder.cardView.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                recyclerview_list selectedItem = recyclerview_list.get(position);
+                int adapterPosition = holder.getAdapterPosition();
+                if (adapterPosition == RecyclerView.NO_POSITION) {
+                    return;
+                }
+                com.example.recyclerview_list selectedItem = recyclerview_list.get(adapterPosition);
 
                 Intent intent = new Intent(context, itemPage.class);
                 intent.putExtra("image", selectedItem.getImage());
