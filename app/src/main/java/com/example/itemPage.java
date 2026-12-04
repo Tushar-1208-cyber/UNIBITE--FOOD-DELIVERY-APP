@@ -2,12 +2,12 @@ package com.example;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import com.example.fooddelievery.R;
@@ -21,35 +21,52 @@ public class itemPage extends AppCompatActivity {
     Button back, cart, floatingCart;
     private Button button;
     private boolean isChecked = false;
+    private String itemName;
+    private int numericPrice;
+    private int numericCalories;
+    private int numericFat;
+    private int numericSaturatedFat;
 
-    @SuppressLint("MissingInflatedId")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_item_page);
         Intent intent = getIntent();
-        Integer image = intent.getIntExtra("image",1);
-        String itemName = intent.getStringExtra("itemName");
+        int image = intent.getIntExtra("image", 0);
+        itemName = intent.getStringExtra("itemName");
         String price = intent.getStringExtra("price");
         String fat = intent.getStringExtra("fat");
         String saturatedFat = intent.getStringExtra("saturatedFat");
         String calories = intent.getStringExtra("calories");
+
+        if (itemName == null) itemName = getString(R.string.Food_name);
+        if (price == null) price = getString(R.string.item_price);
+        if (fat == null) fat = getString(R.string.item_fat);
+        if (saturatedFat == null) saturatedFat = getString(R.string.item_saturated_fat);
+        if (calories == null) calories = getString(R.string.item_calories);
+
+        numericPrice = parseFirstInt(price, 199);
+        numericCalories = parseFirstInt(calories, 670);
+        numericFat = parseFirstInt(fat, 21);
+        numericSaturatedFat = parseFirstInt(saturatedFat, 8);
+
+        ImageView itemImageView = findViewById(R.id.imageView);
+        if (image != 0) {
+            itemImageView.setImageResource(image);
+        }
+
         TextView itemNameTextView = findViewById(R.id.itemNameTextView);
         TextView priceTextView = findViewById(R.id.priceTextView);
         TextView fatTextView = findViewById(R.id.fatTextView);
         TextView saturatedFatTextView = findViewById(R.id.saturatedFatTextView);
         TextView caloriesTextView = findViewById(R.id.caloriesTextView);
-        TextView pricecarpopup= findViewById(R.id.item_price_text);
+        TextView pricecarpopup = findViewById(R.id.item_price_text);
         itemNameTextView.setText(itemName);
-        assert price != null;
-        priceTextView.setText(String.format(price));
-        pricecarpopup.setText(String.format(price));
-        assert fat != null;
-        fatTextView.setText(String.format(fat));
-        assert saturatedFat != null;
-        saturatedFatTextView.setText(String.format(saturatedFat));
-        assert calories != null;
-        caloriesTextView.setText(String.format(calories));
+        priceTextView.setText(price);
+        pricecarpopup.setText("Rs " + numericPrice);
+        fatTextView.setText(fat);
+        saturatedFatTextView.setText(saturatedFat);
+        caloriesTextView.setText(calories);
         FrameLayout sheet = findViewById(R.id.sheet);
 
         BottomSheetBehavior<View> bottomSheetBehavior = BottomSheetBehavior.from(sheet);
@@ -57,28 +74,62 @@ public class itemPage extends AppCompatActivity {
         bottomSheetBehavior.setState(BottomSheetBehavior.STATE_COLLAPSED);
 
         back = findViewById(R.id.back_button);
-        back.setOnClickListener(view -> startActivity(new Intent(itemPage.this, MainActivity2.class)));
+        back.setOnClickListener(view -> finish());
 
         button = findViewById(R.id.button);
+        isChecked = CartManager.containsItem(itemName);
+        syncAddButtonUi();
+
         button.setOnClickListener(v -> {
             isChecked = !isChecked;
             if (isChecked) {
-                button.setBackgroundResource(R.drawable.tick_button);
-                findViewById(R.id.price_and_button_container).setVisibility(View.VISIBLE);
+                CartManager.addItem(new FoodItem(
+                        itemName.hashCode(),
+                        itemName,
+                        numericPrice,
+                        getString(R.string.item_desc),
+                        numericCalories,
+                        numericSaturatedFat,
+                        numericFat
+                ));
             } else {
-                button.setBackgroundResource(R.drawable.add_button);
-                findViewById(R.id.price_and_button_container).setVisibility(View.GONE);
+                CartManager.removeItemByName(itemName);
             }
+            syncAddButtonUi();
+            updateCartButtonVisibility();
         });
-
 
         cart = findViewById(R.id.CartButton);
         cart.setOnClickListener(view -> startActivity(new Intent(itemPage.this, CartPage.class)));
 
-        cart.setVisibility(View.GONE);
-
         floatingCart = findViewById(R.id.floating_cart_button);
         floatingCart.setOnClickListener(view -> startActivity(new Intent(itemPage.this, CartPage.class)));
+        updateCartButtonVisibility();
+    }
+
+    private void syncAddButtonUi() {
+        if (isChecked) {
+            button.setBackgroundResource(R.drawable.tick_button);
+            findViewById(R.id.price_and_button_container).setVisibility(View.VISIBLE);
+        } else {
+            button.setBackgroundResource(R.drawable.add_button);
+            findViewById(R.id.price_and_button_container).setVisibility(View.GONE);
+        }
+    }
+
+    private int parseFirstInt(String value, int fallback) {
+        if (value == null) {
+            return fallback;
+        }
+        String digits = value.replaceAll("[^0-9]", "");
+        if (digits.isEmpty()) {
+            return fallback;
+        }
+        try {
+            return Integer.parseInt(digits);
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
     }
 
     private void updateCartButtonVisibility() {
@@ -88,13 +139,16 @@ public class itemPage extends AppCompatActivity {
             cart.setVisibility(View.GONE);
         }
     }
+
     private boolean itemsAddedToCart() {
-        return true;
+        return !CartManager.isEmpty();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        isChecked = CartManager.containsItem(itemName);
+        syncAddButtonUi();
         updateCartButtonVisibility();
     }
 }
