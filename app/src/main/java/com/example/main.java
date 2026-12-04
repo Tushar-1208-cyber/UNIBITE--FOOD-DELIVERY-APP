@@ -56,37 +56,37 @@ public class main extends AppCompatActivity {
         recyclerview_list.add(new recyclerview_list(R.drawable.img_4, "Cookies","Price: Rs.129","Fats: 69g","Saturated Fats: 11g","Calories: 400cal"));
         recyclerview_adapter recyclerview_adapter = new recyclerview_adapter(recyclerview_list, this);
         recyclerView.setAdapter(recyclerview_adapter);
-        FirebaseDatabase.getInstance().getReference().child("Items List").push().setValue(recyclerview_list);
-        authprofile= FirebaseAuth.getInstance();
-        firebaseUser= authprofile.getCurrentUser();
-        FirebaseDatabase database= FirebaseDatabase.getInstance();
-        DatabaseReference myRef= database.getReference("Displace pictures");
-        myRef.addValueEventListener(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                String imageUrl = snapshot.getValue(String.class);
-                if (imageUrl != null && !imageUrl.isEmpty()) {
-                    ReadWriteUserDetails readUserDetails= snapshot.getValue(ReadWriteUserDetails.class);
-                    String textfullname= firebaseUser.getDisplayName();
-                    assert readUserDetails != null;
-                    String mobile= readUserDetails.mobilenumber;
-                    String address= readUserDetails.address;
-                    TextView addressTextView = findViewById(R.id.userlocation);
-                    addressTextView.setText(address);
-                    ImageView profilePic = findViewById(R.id.profilepicturemain);
-                    //Picasso.get().load(imageUrl).into(profilePic);
-                    Glide.with(mContext).load(imageUrl).into(profilePic);
-                } else {
-                    Log.e("TAG", "Image URL is null or empty");
-                }
-            }
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                Toast.makeText(main.this, "error fetching the details try again.",
-                        Toast.LENGTH_SHORT).show();
 
+        authprofile = FirebaseAuth.getInstance();
+        firebaseUser = authprofile.getCurrentUser();
+        TextView addressTextView = findViewById(R.id.userlocation);
+        ImageView profilePic = findViewById(R.id.profilepicturemain);
+
+        if (firebaseUser != null) {
+            Uri photoUrl = firebaseUser.getPhotoUrl();
+            if (photoUrl != null && !isFinishing() && !isDestroyed()) {
+                Glide.with(mContext).load(photoUrl).into(profilePic);
             }
-        });
+            DatabaseReference userRef = FirebaseDatabase.getInstance()
+                    .getReference("Registered Users")
+                    .child(firebaseUser.getUid());
+            userRef.addListenerForSingleValueEvent(new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot snapshot) {
+                    ReadWriteUserDetails readUserDetails = snapshot.getValue(ReadWriteUserDetails.class);
+                    if (readUserDetails != null && readUserDetails.address != null && !readUserDetails.address.isEmpty()) {
+                        addressTextView.setText(readUserDetails.address);
+                    }
+                }
+
+                @Override
+                public void onCancelled(@NonNull DatabaseError error) {
+                    Log.e("main", "Error fetching user details: " + error.getMessage());
+                    Toast.makeText(main.this, "Error fetching the details, try again.",
+                            Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
         String calories="670cal";
         itemPageInfo itemInfo= new itemPageInfo(name, price, fat, saturated_fat, calories);
         /*DatabaseReference reference= FirebaseDatabase.getInstance().getReference("Items List");
