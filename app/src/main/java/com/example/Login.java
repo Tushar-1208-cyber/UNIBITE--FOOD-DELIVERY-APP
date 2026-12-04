@@ -1,5 +1,6 @@
 package com.example;
 
+import android.content.ActivityNotFoundException;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
@@ -34,8 +35,8 @@ public class Login extends AppCompatActivity {
     public void onStart() {
         super.onStart();
         FirebaseUser currentUser = mAuth.getCurrentUser();
-        if(currentUser != null){
-            intent= new Intent(getApplicationContext(), main.class);
+        if (currentUser != null && currentUser.isEmailVerified()) {
+            intent = new Intent(getApplicationContext(), main.class);
             startActivity(intent);
             finish();
         }
@@ -61,19 +62,20 @@ public class Login extends AppCompatActivity {
         buttonLogin.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                progressBar.setVisibility(View.VISIBLE);
-                String email,password;
-                email= String.valueOf(editTextEmail.getText());
-                password= String.valueOf(editTextPassword.getText());
-                if(TextUtils.isEmpty(email)){
+                String email = String.valueOf(editTextEmail.getText()).trim();
+                String password = String.valueOf(editTextPassword.getText());
+                if (TextUtils.isEmpty(email)) {
+                    progressBar.setVisibility(View.GONE);
                     Toast.makeText(Login.this, "Enter the Email", Toast.LENGTH_SHORT).show();
                     return;
                 }
-                if(TextUtils.isEmpty(password)){
+                if (TextUtils.isEmpty(password)) {
+                    progressBar.setVisibility(View.GONE);
                     Toast.makeText(Login.this, "Enter the Password", Toast.LENGTH_SHORT).show();
                     return;
                 }
 
+                progressBar.setVisibility(View.VISIBLE);
                 mAuth.signInWithEmailAndPassword(email, password)
                         .addOnCompleteListener(new OnCompleteListener<AuthResult>() {
                             @Override
@@ -81,20 +83,19 @@ public class Login extends AppCompatActivity {
                                 progressBar.setVisibility(View.GONE);
                                 if (task.isSuccessful()) {
                                     FirebaseUser user = mAuth.getCurrentUser();
-
-
-                                    assert user != null;
-                                    if(user.isEmailVerified()){
-                                        Toast.makeText(Login.this, String.format("registration successful, welcome! %s", user.getDisplayName()),
+                                    if (user != null && user.isEmailVerified()) {
+                                        String displayName = user.getDisplayName() != null ? user.getDisplayName() : "";
+                                        Toast.makeText(Login.this, String.format("Login successful, welcome! %s", displayName).trim(),
                                                 Toast.LENGTH_SHORT).show();
-                                        intent= new Intent(getApplicationContext(),main.class);
+                                        intent = new Intent(getApplicationContext(), main.class);
                                         startActivity(intent);
-                                        finish();}
-                                    else{
+                                        finish();
+                                    } else {
+                                        mAuth.signOut();
                                         showAlertDialog();
                                     }
                                 } else {
-                                    Toast.makeText(Login.this, "login failed, try again.",
+                                    Toast.makeText(Login.this, "Login failed, try again.",
                                             Toast.LENGTH_SHORT).show();
                                 }
                             }
@@ -106,21 +107,23 @@ public class Login extends AppCompatActivity {
     }
 
     private void showAlertDialog() {
-        AlertDialog.Builder builder= new AlertDialog.Builder(Login.this);
+        AlertDialog.Builder builder = new AlertDialog.Builder(Login.this);
         builder.setTitle("Verify your email");
-        builder.setMessage("please verify your email by  clicking on the email message sent");
+        builder.setMessage("Please verify your email by clicking on the verification link sent to your email.");
         builder.setPositiveButton("Continue", new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface dialog, int which) {
-                Intent intent= new Intent(Intent.ACTION_MAIN);
+                Intent intent = new Intent(Intent.ACTION_MAIN);
                 intent.addCategory(Intent.CATEGORY_APP_EMAIL);
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(intent);
-
-
+                try {
+                    startActivity(intent);
+                } catch (ActivityNotFoundException e) {
+                    Toast.makeText(Login.this, "No email app found.", Toast.LENGTH_SHORT).show();
+                }
             }
         });
-        AlertDialog AlertDialog= builder.create();
-        AlertDialog.show();
+        AlertDialog alertDialog = builder.create();
+        alertDialog.show();
     }
 }
