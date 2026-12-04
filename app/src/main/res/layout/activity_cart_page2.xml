@@ -45,7 +45,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginLeft="25dp"
-                    android:text="Track Order"
+                    android:text="My Cart"
                     android:textSize="24sp"
                     android:textStyle="bold" />
 
@@ -229,7 +229,6 @@
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/button5"
-                style="android:style/Widget.Button"
                 android:layout_marginTop="16dp"
                 android:layout_width="match_parent"
                 android:layout_height="54dp"
